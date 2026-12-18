@@ -171,7 +171,7 @@ YatraApp-Trip-Planner/
 
 ## 👨‍💻 Author
 
-***Gaurav Gautam***
+**Gaurav Gautam**
 
 ---
 
