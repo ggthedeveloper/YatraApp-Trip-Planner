@@ -1,0 +1,9 @@
+{
+  "name": "YatraApp — Smart India Trip Planner",
+  "short_name": "YatraAI",
+  "description": "AI/ML-powered India trip planner with 0/1 Knapsack optimization, 2-Opt TSP routing, crowd prediction, and direct booking links.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF6EF",
+  "theme_color": "#E8590A"
+}
