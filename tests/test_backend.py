@@ -59,3 +59,7 @@ def test_2opt_preserves_all_stop_ids():
     ]
     res = optimize_route_2opt(stops)
     assert sorted(s["id"] for s in res["ordered_stops"]) == ["s1", "s2", "s3", "s4"]
+
+def test_crowd_predictor_queue_time_nonnegative():
+    res = CROWD_MODEL.predict(hour=7, is_weekend=0, month=2, category="Nature", popularity_score=60)
+    assert res["est_queue_mins"] >= 0
