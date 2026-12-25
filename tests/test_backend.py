@@ -36,3 +36,8 @@ def test_haversine_known_delhi_agra_distance():
     from backend.ml_engine import haversine_km
     dist = haversine_km(28.6139, 77.2090, 27.1767, 78.0081)
     assert 165.0 < dist < 195.0
+
+def test_estimate_route_distance_empty_and_single():
+    from backend.ml_engine import estimate_route_distance_km
+    assert estimate_route_distance_km([]) == 0.0
+    assert estimate_route_distance_km([{"lat": 28.6, "lng": 77.2}]) == 0.0
