@@ -2049,6 +2049,65 @@ async function enrichCrowdPredictions(schedule, dayDate) {
   });
 }
 
+/* ═══ DIRECT BOOKING DEEP-LINKS (RIDES, FOOD/RESTAURANTS, HOTELS) ═══ */
+function buildRideLinksHTML(lat, lng, destName, origLat, origLng) {
+  const safeDest = encodeURIComponent(destName || 'Destination');
+  const uberUrl = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${lat}&dropoff[longitude]=${lng}&dropoff[nickname]=${safeDest}`;
+  const olaUrl = `https://book.olacabs.com/?lat=${origLat || lat}&lng=${origLng || lng}&drop_lat=${lat}&drop_lng=${lng}&dsw=yes`;
+  const rapidoUrl = 'https://www.rapido.bike/';
+  const nammaUrl = 'https://nammayatri.in/';
+  return `
+    <div class="booking-pill-row" onclick="event.stopPropagation()">
+      <span class="bp-lbl"><i class="fas fa-car-side"></i> Book Ride:</span>
+      <a href="${uberUrl}" target="_blank" rel="noopener" class="bp-btn bp-uber">Uber ↗</a>
+      <a href="${olaUrl}" target="_blank" rel="noopener" class="bp-btn bp-ola">Ola ↗</a>
+      <a href="${nammaUrl}" target="_blank" rel="noopener" class="bp-btn bp-namma">Namma Yatri / Auto ↗</a>
+      <a href="${rapidoUrl}" target="_blank" rel="noopener" class="bp-btn bp-rapido">Rapido ↗</a>
+    </div>`;
+}
+
+function buildFoodLinksHTML(dish, area, cityName) {
+  const q = encodeURIComponent(((dish || '').split('&')[0] || cityName).trim() + ' ' + (cityName || ''));
+  const nearQ = encodeURIComponent('best local restaurants near ' + (area || cityName || 'India'));
+  return `
+    <div class="booking-pill-row" onclick="event.stopPropagation()">
+      <span class="bp-lbl"><i class="fas fa-utensils"></i> Dine / Order:</span>
+      <a href="https://www.zomato.com/search?q=${q}" target="_blank" rel="noopener" class="bp-btn bp-zomato">Zomato ↗</a>
+      <a href="https://www.swiggy.com/search?query=${q}" target="_blank" rel="noopener" class="bp-btn bp-swiggy">Swiggy ↗</a>
+      <a href="https://www.google.com/maps/search/?api=1&query=${nearQ}" target="_blank" rel="noopener" class="bp-btn bp-local">Local Restaurants ↗</a>
+    </div>`;
+}
+
+function formatYmdDate(d) {
+  const dt = d instanceof Date ? d : new Date(d || Date.now());
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function buildHotelBookingCardHTML(cityName, checkInDate, checkOutDate) {
+  const inStr = formatYmdDate(checkInDate);
+  const outStr = formatYmdDate(checkOutDate);
+  const cityQ = encodeURIComponent(`${cityName}, India`);
+  const bookingUrl = `https://www.booking.com/searchresults.html?ss=${cityQ}&checkin=${inStr}&checkout=${outStr}`;
+  const mapsHotelUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('hotels in ' + cityName)}`;
+  return `
+    <div class="stay-booking-card" id="stayBookingCard">
+      <div class="sbc-left">
+        <div class="sbc-title"><i class="fas fa-hotel"></i> Stay &amp; Hotels in ${cityName}</div>
+        <div class="sbc-sub">Pre-filled for <strong>${inStr}</strong> → <strong>${outStr}</strong> · Compare verified stays &amp; hostels</div>
+      </div>
+      <div class="sbc-links">
+        <a href="${bookingUrl}" target="_blank" rel="noopener" class="bp-btn bp-hotel">Booking.com ↗</a>
+        <a href="https://www.makemytrip.com/hotels/" target="_blank" rel="noopener" class="bp-btn bp-mmt">MakeMyTrip ↗</a>
+        <a href="https://www.goibibo.com/hotels/" target="_blank" rel="noopener" class="bp-btn bp-goibibo">Goibibo ↗</a>
+        <a href="https://www.zostel.com/" target="_blank" rel="noopener" class="bp-btn bp-zostel">Zostel / Hostels ↗</a>
+        <a href="${mapsHotelUrl}" target="_blank" rel="noopener" class="bp-btn bp-local">Nearby Stays ↗</a>
+      </div>
+    </div>`;
+}
+
 function copyItineraryText() {
   if (!lastResult || !lastResult.itinerary.length) return;
   const lines = [
@@ -2442,6 +2501,7 @@ function renderResults(d) {
               <div class="lunch-dish">${item.dish}</div>
               <div class="lunch-area"><i class="fas fa-map-pin"></i> ${item.area}</div>
               <div class="lunch-desc">${item.desc}</div>
+              ${buildFoodLinksHTML(item.dish, item.area, d.city.name)}
             </div>
           </div>`;
       }
@@ -2464,6 +2524,7 @@ function renderResults(d) {
                target="_blank" class="transit-dir-btn">
                <i class="fas fa-diamond-turn-right"></i> Route Maps ↗
             </a>
+            ${buildRideLinksHTML(item.lat, item.lng, item.name, item.transitBefore.originLat, item.transitBefore.originLng)}
           </div>
         </div>` : '';
 
@@ -2676,6 +2737,9 @@ function renderResults(d) {
 
     ${dayTabsHTML}
     ${daysHTML}
+
+    <!-- Stay & Hotels Booking Bar -->
+    ${buildHotelBookingCardHTML(d.city.name, startDayDate, getDayDate(days.length))}
 
     <!-- Skipped Items -->
     ${d.skipped && d.skipped.length ? `
