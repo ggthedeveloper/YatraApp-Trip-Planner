@@ -2783,7 +2783,7 @@ function renderResults(d) {
         <button class="concierge-chip" onclick="askYatraConcierge('Suggest wheelchair-accessible routes, elevators/ramps, and low-walking alternatives for these stops.')"><i class="fas fa-wheelchair"></i> Accessibility</button>
       </div>
       <div class="concierge-input-row">
-        <input type="text" id="conciergeInput" class="concierge-input" placeholder="Ask about transit, photography spots, dress codes..." onkeydown="if(event.key==='Enter') askYatraConcierge()">
+        <input type="text" id="conciergeInput" class="concierge-input" placeholder="Ask about transit, photography spots, dress codes..." aria-label="Ask AI Travel Concierge" onkeydown="if(event.key==='Enter') askYatraConcierge()">
         <button class="concierge-send-btn" id="conciergeSendBtn" onclick="askYatraConcierge()"><i class="fas fa-paper-plane"></i> Ask AI</button>
       </div>
       <div class="concierge-reply" id="conciergeReply" style="display:none"></div>
