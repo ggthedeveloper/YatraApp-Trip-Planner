@@ -80,3 +80,7 @@ def test_crowd_predictor_batch_maps_all_ids():
     ]
     preds = CROWD_MODEL.predict_batch(stops, is_weekend=1, month=12)
     assert set(preds.keys()) == {"qutub", "lotus"}
+
+def test_crowd_predictor_unknown_category_handled():
+    res = CROWD_MODEL.predict(hour=11, is_weekend=0, month=10, category="CustomCategory", popularity_score=80)
+    assert 5 <= res["crowd_pct"] <= 98
