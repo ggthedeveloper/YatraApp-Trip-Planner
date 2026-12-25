@@ -72,3 +72,11 @@ def test_crowd_predictor_weekend_higher_than_early_weekday():
     early_wk = CROWD_MODEL.predict(hour=7, is_weekend=0, month=6, category="Museum", popularity_score=70)
     peak_we = CROWD_MODEL.predict(hour=12, is_weekend=1, month=12, category="Heritage", popularity_score=96)
     assert peak_we["crowd_pct"] >= early_wk["crowd_pct"]
+
+def test_crowd_predictor_batch_maps_all_ids():
+    stops = [
+        {"id": "qutub", "hour": 9, "cat": "Heritage", "score": 95},
+        {"id": "lotus", "hour": 12, "cat": "Spiritual", "score": 90},
+    ]
+    preds = CROWD_MODEL.predict_batch(stops, is_weekend=1, month=12)
+    assert set(preds.keys()) == {"qutub", "lotus"}
