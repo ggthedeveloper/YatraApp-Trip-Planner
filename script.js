@@ -2620,7 +2620,7 @@ function renderResults(d) {
                 <button class="ic-link-btn" onclick="openPPAudio('${activeCity}','${item.id}')">
                   <i class="fas fa-volume-up"></i> Audio
                 </button>
-                <a href="${gmapsDirUrl}" target="_blank" class="ic-link-btn gmaps-btn">
+                <a href="${gmapsDirUrl}" target="_blank" rel="noopener" class="ic-link-btn gmaps-btn">
                   <i class="fas fa-diamond-turn-right"></i> Directions ↗
                 </a>
               </div>
