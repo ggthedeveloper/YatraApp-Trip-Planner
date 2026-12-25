@@ -48,3 +48,14 @@ def test_2opt_preserves_short_routes():
     res = optimize_route_2opt(two)
     assert [s["id"] for s in res["ordered_stops"]] == ["a", "b"]
     assert res["distance_saved_km"] == 0.0
+
+def test_2opt_preserves_all_stop_ids():
+    from backend.ml_engine import optimize_route_2opt
+    stops = [
+        {"id": "s1", "lat": 28.52, "lng": 77.18},
+        {"id": "s2", "lat": 28.65, "lng": 77.24},
+        {"id": "s3", "lat": 28.55, "lng": 77.25},
+        {"id": "s4", "lat": 28.61, "lng": 77.22},
+    ]
+    res = optimize_route_2opt(stops)
+    assert sorted(s["id"] for s in res["ordered_stops"]) == ["s1", "s2", "s3", "s4"]
