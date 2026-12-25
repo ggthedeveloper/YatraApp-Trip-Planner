@@ -6,6 +6,9 @@ Built using **HTML, CSS, and JavaScript**, YatraApp delivers an interactive trav
 🔗 **Live Demo:**  
 https://ggthedeveloper.github.io/YatraApp-Trip-Planner/
 
+- 🚕 **Direct Ride, Food & Stay Booking**  
+  Pre-filled deep links for Uber, Ola, Namma Yatri / Auto, Rapido, Zomato, Swiggy, Booking.com, MakeMyTrip, Goibibo, and Zostel, plus Backpacker / Family & Senior / Wheelchair-Friendly modes.
+
 ---
 
 ## 🧠 Algorithm & Optimization Approach:
