@@ -84,3 +84,8 @@ def test_crowd_predictor_batch_maps_all_ids():
 def test_crowd_predictor_unknown_category_handled():
     res = CROWD_MODEL.predict(hour=11, is_weekend=0, month=10, category="CustomCategory", popularity_score=80)
     assert 5 <= res["crowd_pct"] <= 98
+
+def test_local_concierge_fallback_mentions_city():
+    from backend.ml_engine import _build_local_concierge_fallback
+    txt = _build_local_concierge_fallback({"city": "Jaipur", "stops": [{"name": "Hawa Mahal"}]}, "Food tips?")
+    assert "Jaipur" in txt and "Hawa Mahal" in txt
