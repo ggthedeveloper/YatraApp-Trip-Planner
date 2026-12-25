@@ -2108,6 +2108,26 @@ function buildHotelBookingCardHTML(cityName, checkInDate, checkOutDate) {
     </div>`;
 }
 
+function exportItineraryJSON() {
+  if (!lastResult || !lastResult.itinerary.length) return;
+  const payload = {
+    city: lastResult.city?.name,
+    daysCount: lastResult.multiDay ? lastResult.daysCount : 1,
+    accessibility: lowMobilityMode ? 'wheelchair/low-mobility' : 'standard',
+    stats: lastResult.stats,
+    itinerary: lastResult.itinerary.map(s => ({
+      id: s.id, name: s.name, cat: s.cat, start: s.start, end: s.end, cost: s.cost, mlCrowd: s.mlCrowd || null
+    }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `yatra-${(lastResult.city?.name || 'trip').toLowerCase().replace(/\s+/g, '-')}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Downloaded itinerary JSON');
+}
+
 function copyItineraryText() {
   if (!lastResult || !lastResult.itinerary.length) return;
   const lines = [
