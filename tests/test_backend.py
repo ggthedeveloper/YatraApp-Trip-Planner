@@ -61,16 +61,16 @@ def test_2opt_preserves_all_stop_ids():
     assert sorted(s["id"] for s in res["ordered_stops"]) == ["s1", "s2", "s3", "s4"]
 
 def test_crowd_predictor_queue_time_nonnegative():
-    res = CROWD_MODEL.predict(hour=7, is_weekend=0, month=2, category="Nature", popularity_score=60)
+    res = CROWD_MODEL.predict_stop(hour=7, is_weekend=0, month=2, cat="Nature", score=60)
     assert res["est_queue_mins"] >= 0
 
 def test_crowd_predictor_level_labels():
-    res = CROWD_MODEL.predict(hour=17, is_weekend=1, month=12, category="Spiritual", popularity_score=95)
+    res = CROWD_MODEL.predict_stop(hour=17, is_weekend=1, month=12, cat="Spiritual", score=95)
     assert res["crowd_level"] in {"Low", "Moderate", "High"}
 
 def test_crowd_predictor_weekend_higher_than_early_weekday():
-    early_wk = CROWD_MODEL.predict(hour=7, is_weekend=0, month=6, category="Museum", popularity_score=70)
-    peak_we = CROWD_MODEL.predict(hour=12, is_weekend=1, month=12, category="Heritage", popularity_score=96)
+    early_wk = CROWD_MODEL.predict_stop(hour=7, is_weekend=0, month=6, cat="Museum", score=70)
+    peak_we = CROWD_MODEL.predict_stop(hour=12, is_weekend=1, month=12, cat="Heritage", score=96)
     assert peak_we["crowd_pct"] >= early_wk["crowd_pct"]
 
 def test_crowd_predictor_batch_maps_all_ids():
@@ -82,7 +82,7 @@ def test_crowd_predictor_batch_maps_all_ids():
     assert set(preds.keys()) == {"qutub", "lotus"}
 
 def test_crowd_predictor_unknown_category_handled():
-    res = CROWD_MODEL.predict(hour=11, is_weekend=0, month=10, category="CustomCategory", popularity_score=80)
+    res = CROWD_MODEL.predict_stop(hour=11, is_weekend=0, month=10, cat="CustomCategory", score=80)
     assert 5 <= res["crowd_pct"] <= 98
 
 def test_local_concierge_fallback_mentions_city():
@@ -116,7 +116,7 @@ def test_2opt_saved_percentage_bounds():
     assert 0.0 <= res["saved_pct"] <= 100.0
 
 def test_crowd_predictor_extreme_hours():
-    morning = CROWD_MODEL.predict(hour=6, is_weekend=0, month=1, category="Scenic", popularity_score=75)
-    evening = CROWD_MODEL.predict(hour=20, is_weekend=1, month=11, category="Food", popularity_score=88)
+    morning = CROWD_MODEL.predict_stop(hour=6, is_weekend=0, month=1, cat="Scenic", score=75)
+    evening = CROWD_MODEL.predict_stop(hour=20, is_weekend=1, month=11, cat="Food", score=88)
     assert 5 <= morning["crowd_pct"] <= 98
     assert 5 <= evening["crowd_pct"] <= 98
