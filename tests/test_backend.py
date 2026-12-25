@@ -114,3 +114,9 @@ def test_2opt_saved_percentage_bounds():
     ]
     res = optimize_route_2opt(stops)
     assert 0.0 <= res["saved_pct"] <= 100.0
+
+def test_crowd_predictor_extreme_hours():
+    morning = CROWD_MODEL.predict(hour=6, is_weekend=0, month=1, category="Scenic", popularity_score=75)
+    evening = CROWD_MODEL.predict(hour=20, is_weekend=1, month=11, category="Food", popularity_score=88)
+    assert 5 <= morning["crowd_pct"] <= 98
+    assert 5 <= evening["crowd_pct"] <= 98
