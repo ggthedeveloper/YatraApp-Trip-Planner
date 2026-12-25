@@ -1924,6 +1924,17 @@ async function checkAiEngineHealth() {
   pill.innerHTML = '<span class="es-dot"></span> Client Mode';
 }
 document.addEventListener('DOMContentLoaded', checkAiEngineHealth);
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+    const srch = document.getElementById('attrSearch');
+    if (srch && srch.offsetParent !== null) { e.preventDefault(); srch.focus(); }
+  } else if (e.key === 'Escape') {
+    document.querySelectorAll('.ov.on').forEach(el => el.classList.remove('on'));
+  } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    const optBtn = document.getElementById('optBtn');
+    if (optBtn && !optBtn.disabled && optBtn.offsetParent !== null) runOptimize();
+  }
+});
 
 function haversineKmLocal(a, b) {
   const R = 6371.0;
