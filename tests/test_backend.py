@@ -41,3 +41,10 @@ def test_estimate_route_distance_empty_and_single():
     from backend.ml_engine import estimate_route_distance_km
     assert estimate_route_distance_km([]) == 0.0
     assert estimate_route_distance_km([{"lat": 28.6, "lng": 77.2}]) == 0.0
+
+def test_2opt_preserves_short_routes():
+    from backend.ml_engine import optimize_route_2opt
+    two = [{"id": "a", "lat": 28.6, "lng": 77.2}, {"id": "b", "lat": 28.7, "lng": 77.3}]
+    res = optimize_route_2opt(two)
+    assert [s["id"] for s in res["ordered_stops"]] == ["a", "b"]
+    assert res["distance_saved_km"] == 0.0
