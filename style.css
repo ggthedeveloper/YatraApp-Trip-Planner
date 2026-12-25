@@ -1,4 +1,5 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
 :root{
   --sf:#E8590A;--sf2:#FF7833;--gold:#D4A017;
   --ind:#1E2A6E;--ind2:#2D3DB5;
