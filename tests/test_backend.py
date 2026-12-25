@@ -31,3 +31,8 @@ def test_concierge_handles_missing_key(monkeypatch):
 def test_haversine_zero_for_same_point():
     from backend.ml_engine import haversine_km
     assert haversine_km(28.6139, 77.2090, 28.6139, 77.2090) == 0.0
+
+def test_haversine_known_delhi_agra_distance():
+    from backend.ml_engine import haversine_km
+    dist = haversine_km(28.6139, 77.2090, 27.1767, 78.0081)
+    assert 165.0 < dist < 195.0
