@@ -103,3 +103,14 @@ def test_backend_config_constants():
     assert DEFAULT_HOST == "127.0.0.1"
     assert isinstance(DEFAULT_PORT, int)
     assert len(GEMINI_MODELS) >= 1
+
+def test_2opt_saved_percentage_bounds():
+    from backend.ml_engine import optimize_route_2opt
+    stops = [
+        {"id": "a", "lat": 28.50, "lng": 77.10},
+        {"id": "b", "lat": 28.70, "lng": 77.30},
+        {"id": "c", "lat": 28.51, "lng": 77.11},
+        {"id": "d", "lat": 28.69, "lng": 77.29},
+    ]
+    res = optimize_route_2opt(stops)
+    assert 0.0 <= res["saved_pct"] <= 100.0
