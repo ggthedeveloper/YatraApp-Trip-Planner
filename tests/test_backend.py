@@ -1,0 +1,29 @@
+"""Unit tests for YatraApp AI/ML backend (2-Opt TSP, Crowd ML, Gemini Concierge)."""
+
+from backend.ml_engine import CROWD_MODEL, ask_gemini_concierge, optimize_route_2opt
+
+
+def test_2opt_tsp_improves_crisscross_route():
+    # Criss-cross Delhi points
+    stops = [
+        {"id": "a", "name": "Qutub Minar", "lat": 28.5245, "lng": 77.1855},
+        {"id": "b", "name": "Red Fort", "lat": 28.6562, "lng": 77.2410},
+        {"id": "c", "name": "Lotus Temple", "lat": 28.5535, "lng": 77.2588},
+        {"id": "d", "name": "Chandni Chowk", "lat": 28.6560, "lng": 77.2300},
+    ]
+    res = optimize_route_2opt(stops)
+    assert res["optimized_distance_km"] <= res["original_distance_km"]
+    assert len(res["ordered_stops"]) == 4
+
+
+def test_crowd_predictor_returns_valid_bounds():
+    pred = CROWD_MODEL.predict_stop(cat="Heritage", hour=11, is_weekend=True, month=12, score=95)
+    assert 5 <= pred["crowd_pct"] <= 98
+    assert pred["crowd_level"] in ("Low", "Moderate", "High")
+    assert pred["est_queue_mins"] >= 0
+
+
+def test_concierge_handles_missing_key(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    res = ask_gemini_concierge({"city": "New Delhi", "days": 2}, "Best food?")
+    assert "answer" in res
