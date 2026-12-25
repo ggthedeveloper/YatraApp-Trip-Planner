@@ -56,6 +56,9 @@ Users get:
   - One-click `Show on Map` camera pan, `Audio Guide` player, and `Directions ↗` in Google Maps.
   - Inline `+ Add Place / Hotel` button directly on each day's timeline.
 
+- 🤖 **AI/ML Backend & Client Fallback**  
+  2-Opt TSP route optimization, `GradientBoostingRegressor` crowd & queue-time predictions, and a Gemini Travel Concierge (`backend/server.py`), with automatic client-side fallbacks for static GitHub Pages.
+
 - ⚡ **Travel Pace Customization**  
   Choose between **Relaxed** (longer lingering, higher buffers), **Balanced** (standard exploration), or **Packed** (maximum sights covered) pacing.
 
