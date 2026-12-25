@@ -89,3 +89,11 @@ def test_local_concierge_fallback_mentions_city():
     from backend.ml_engine import _build_local_concierge_fallback
     txt = _build_local_concierge_fallback({"city": "Jaipur", "stops": [{"name": "Hawa Mahal"}]}, "Food tips?")
     assert "Jaipur" in txt and "Hawa Mahal" in txt
+
+def test_local_concierge_fallback_high_crowd_advice():
+    from backend.ml_engine import _build_local_concierge_fallback
+    txt = _build_local_concierge_fallback(
+        {"city": "Delhi", "stops": [{"name": "Red Fort", "crowd": "85% (High)"}]},
+        "Crowd advice?"
+    )
+    assert "Red Fort" in txt
