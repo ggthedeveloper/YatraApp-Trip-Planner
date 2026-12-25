@@ -2552,7 +2552,7 @@ function renderResults(d) {
               <span class="transit-dist-txt">(${item.transitBefore.distKm} km · est. ${formatCurrency(item.transitBefore.estCost)})</span>
             </div>
             <a href="https://www.google.com/maps/dir/?api=1&origin=${item.transitBefore.originLat},${item.transitBefore.originLng}&destination=${item.transitBefore.destLat},${item.transitBefore.destLng}&travelmode=driving"
-               target="_blank" class="transit-dir-btn">
+               target="_blank" rel="noopener" class="transit-dir-btn">
                <i class="fas fa-diamond-turn-right"></i> Route Maps ↗
             </a>
             ${buildRideLinksHTML(item.lat, item.lng, item.name, item.transitBefore.originLat, item.transitBefore.originLng)}
