@@ -1857,6 +1857,150 @@ function generateSingleDaySchedule(picked, city, dayIndex = 0) {
   };
 }
 
+/* ═══ AI/ML BACKEND INTEGRATION (2-OPT TSP, ML CROWD, GEMINI CONCIERGE) ═══ */
+async function optimizeStopsWithBackend(stops) {
+  if (!stops || stops.length < 3) {
+    return { orderedStops: stops, distanceSavedKm: 0, savedPct: 0, engine: 'local' };
+  }
+  try {
+    const resp = await fetch('/api/optimize-route', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stops }),
+      signal: AbortSignal.timeout(2500)
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (data && data.status === 'success' && Array.isArray(data.ordered_stops)) {
+      return {
+        orderedStops: data.ordered_stops,
+        distanceSavedKm: data.distance_saved_km || 0,
+        savedPct: data.saved_pct || 0,
+        engine: '2-opt-tsp'
+      };
+    }
+  } catch (e) {
+    // Graceful fallback when running statically (e.g. GitHub Pages)
+  }
+  return { orderedStops: stops, distanceSavedKm: 0, savedPct: 0, engine: 'local' };
+}
+
+async function enrichCrowdPredictions(schedule, dayDate) {
+  const realStops = (schedule || []).filter(item => !item.isLunch && item.id);
+  if (!realStops.length) return;
+  try {
+    const dObj = dayDate ? new Date(dayDate) : new Date();
+    const dow = dObj.getDay();
+    const isWeekend = (dow === 0 || dow === 6) ? 1 : 0;
+    const month = dObj.getMonth() + 1;
+    const payload = {
+      is_weekend: isWeekend,
+      month,
+      stops: realStops.map(s => {
+        const hourMatch = (s.start || '10:00').match(/^(\d{1,2})/);
+        return {
+          id: s.id,
+          name: s.name,
+          cat: s.cat || 'Heritage',
+          hour: hourMatch ? parseInt(hourMatch[1], 10) : 10,
+          score: s.score || 80
+        };
+      })
+    };
+    const resp = await fetch('/api/predict-crowd', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(2500)
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (data && data.status === 'success' && data.predictions) {
+      realStops.forEach(stop => {
+        if (data.predictions[stop.id]) {
+          stop.mlCrowd = data.predictions[stop.id];
+        }
+      });
+    }
+  } catch (e) {
+    // Graceful fallback when running statically
+  }
+}
+
+function escapeHtmlConcierge(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function buildConciergeContext(result) {
+  if (!result) return {};
+  return {
+    city: result.city?.name || '',
+    state: result.city?.state || '',
+    daysCount: result.multiDay ? result.daysCount : 1,
+    stats: result.stats || {},
+    stops: (result.itinerary || []).map(s => ({
+      name: s.name,
+      cat: s.cat,
+      start: s.start,
+      end: s.end,
+      cost: s.cost,
+      crowd: s.mlCrowd ? `${s.mlCrowd.crowd_pct}% (${s.mlCrowd.crowd_level})` : undefined
+    }))
+  };
+}
+
+async function askYatraConcierge(presetQuestion) {
+  const input = document.getElementById('conciergeInput');
+  const replyEl = document.getElementById('conciergeReply');
+  const btn = document.getElementById('conciergeSendBtn');
+  if (!replyEl) return;
+
+  const question = (presetQuestion || (input ? input.value : '') || '').trim();
+  if (!question) {
+    toast('Enter a question for the AI Concierge');
+    return;
+  }
+  if (input && !presetQuestion) input.value = question;
+
+  if (btn) btn.disabled = true;
+  replyEl.style.display = 'block';
+  replyEl.innerHTML = `<div class="concierge-loading"><i class="fas fa-circle-notch fa-spin"></i> Consulting Gemini 3.5 Travel Concierge...</div>`;
+
+  try {
+    const resp = await fetch('/api/concierge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        itinerary: buildConciergeContext(lastResult),
+        question
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const formatted = escapeHtmlConcierge(data.answer || 'No response returned.')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+    replyEl.innerHTML = `
+      <div class="concierge-answer-meta">
+        <span><i class="fas fa-sparkles"></i> ${escapeHtmlConcierge(data.model || 'gemini-3.5-flash-lite')}</span>
+        <span>${data.available ? 'Live AI' : 'Offline Fallback'}</span>
+      </div>
+      <div class="concierge-answer-body">${formatted}</div>`;
+  } catch (e) {
+    replyEl.innerHTML = `
+      <div class="concierge-answer-meta">
+        <span><i class="fas fa-plug-circle-exclamation"></i> Static Preview Mode</span>
+      </div>
+      <div class="concierge-answer-body">AI Travel Concierge requires the local Python AI/ML backend (<code>python3 backend/server.py</code>). Your itinerary, transit timings, and map routes remain fully interactive offline.</div>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 /* ═══ RUN OPTIMIZER (MULTI-DAY + SPATIAL TSP) ═══ */
 function runOptimize() {
   const btn = document.getElementById('optBtn');
@@ -1894,13 +2038,19 @@ function runOptimize() {
       const pickedIds = new Set(picked.map(a => a.id));
       const skipped = pool.filter(a => !pickedIds.has(a.id));
 
-      const dayPlan = generateSingleDaySchedule(picked, city, 0);
+      const tspRes = await optimizeStopsWithBackend(picked);
+      const dayPlan = generateSingleDaySchedule(tspRes.orderedStops, city, 0);
+      await enrichCrowdPredictions(dayPlan.fullSchedule, dayPlan.dayDate);
+
       lastResult = {
         multiDay: false,
         city,
         itinerary: dayPlan.itinerary,
         fullSchedule: dayPlan.fullSchedule,
         skipped,
+        tspSavedKm: tspRes.distanceSavedKm,
+        tspSavedPct: tspRes.savedPct,
+        tspEngine: tspRes.engine,
         stats: {
           ...dayPlan.stats,
           max_time: dailyHours,
@@ -1914,6 +2064,8 @@ function runOptimize() {
       const sortedPool = [...pool].sort((a, b) => (a.lat + a.lng) - (b.lat + b.lng));
       const daysData = [];
       const usedIds = new Set();
+      let totalTspSavedKm = 0;
+      let maxTspSavedPct = 0;
 
       for (let d = 0; d < tripDays; d++) {
         const availablePool = sortedPool.filter(a => !usedIds.has(a.id));
@@ -1937,7 +2089,12 @@ function runOptimize() {
         const dayPicked = [...guaranteed, ...chosenFromUnpinned];
 
         dayPicked.forEach(a => usedIds.add(a.id));
-        const daySchedule = generateSingleDaySchedule(dayPicked, city, d);
+        const tspRes = await optimizeStopsWithBackend(dayPicked);
+        totalTspSavedKm = Math.round((totalTspSavedKm + (tspRes.distanceSavedKm || 0)) * 100) / 100;
+        if ((tspRes.savedPct || 0) > maxTspSavedPct) maxTspSavedPct = tspRes.savedPct;
+
+        const daySchedule = generateSingleDaySchedule(tspRes.orderedStops, city, d);
+        await enrichCrowdPredictions(daySchedule.fullSchedule, daySchedule.dayDate);
         daysData.push(daySchedule);
       }
 
@@ -1960,6 +2117,9 @@ function runOptimize() {
         itinerary: allItin,
         fullSchedule: daysData[0].fullSchedule,
         skipped,
+        tspSavedKm: totalTspSavedKm,
+        tspSavedPct: maxTspSavedPct,
+        tspEngine: '2-opt-tsp',
         stats: {
           score: totalScore,
           count: allItin.length,
@@ -2206,6 +2366,7 @@ function renderResults(d) {
                   ${item.metro ? `<span class="ic-meta-tag"><i class="fas fa-subway"></i> ${item.metro}</span>` : ''}
                   ${item.bestTime ? `<span class="ic-meta-tag"><i class="fas fa-sun"></i> ${item.bestTime}</span>` : ''}
                   ${item.dress ? `<span class="ic-meta-tag"><i class="fas fa-shirt"></i> ${item.dress}</span>` : ''}
+                  ${item.mlCrowd ? `<span class="ic-crowd-tag crowd-${(item.mlCrowd.crowd_level || 'moderate').toLowerCase()}" title="GradientBoostingRegressor ML prediction"><i class="fas fa-users"></i> Crowd: ${item.mlCrowd.crowd_pct}% (${item.mlCrowd.crowd_level}) · ~${item.mlCrowd.est_queue_mins}m queue</span>` : ''}
                 </div>
                 <p class="ic-desc">${item.desc || ''}</p>
               </div>
@@ -2286,6 +2447,9 @@ function renderResults(d) {
           <span class="res-date-pill"><i class="far fa-calendar-alt"></i> ${dateRangeStr}</span>
           <span class="res-pace-pill"><i class="fas fa-gauge-high"></i> ${travelPace.toUpperCase()} PACE</span>
           <span class="res-view-pill" style="background:rgba(30,42,110,.08);color:var(--ind2)"><i class="far fa-clock"></i> Starts at ${formatTime12h(tripStartTime)}</span>
+          ${d.tspSavedKm > 0
+            ? `<span class="res-tsp-pill"><i class="fas fa-route"></i> 2-Opt TSP Saved ${d.tspSavedKm} km (${d.tspSavedPct}%)</span>`
+            : (d.tspEngine === '2-opt-tsp' ? `<span class="res-tsp-pill"><i class="fas fa-route"></i> 2-Opt TSP Optimal Route</span>` : '')}
         </div>
       </div>
       <div class="res-actions">
@@ -2373,6 +2537,25 @@ function renderResults(d) {
         <div class="skip-title">Excluded by Knapsack (Exceeded Time or Budget Constraints)</div>
         <div class="skip-list">${d.skipped.map(s => `<span class="skip-chip">${s.name} (${s.time}h · ${formatCurrency(s.cost)})</span>`).join('')}</div>
       </div>` : ''}
+
+    <!-- AI Travel Concierge (Gemini 3.5) -->
+    <div class="concierge-card" id="aiConciergeCard">
+      <div class="concierge-head">
+        <div class="concierge-title"><i class="fas fa-wand-magic-sparkles"></i> AI Travel Concierge (Gemini)</div>
+        <span class="concierge-badge">ML-Grounded</span>
+      </div>
+      <p class="concierge-sub">Ask context-aware questions about your ${d.city.name} itinerary, crowd timings, or local tips.</p>
+      <div class="concierge-presets">
+        <button class="concierge-chip" onclick="askYatraConcierge('Suggest the best local street food and hidden gems near my scheduled stops.')"><i class="fas fa-utensils"></i> Local Food &amp; Gems</button>
+        <button class="concierge-chip" onclick="askYatraConcierge('How should I handle the predicted crowd levels and queue times on this itinerary?')"><i class="fas fa-users"></i> Crowd &amp; Timing</button>
+        <button class="concierge-chip" onclick="askYatraConcierge('Give practical safety, dress-code, and packing tips for these specific stops.')"><i class="fas fa-shield-halved"></i> Safety &amp; Packing</button>
+      </div>
+      <div class="concierge-input-row">
+        <input type="text" id="conciergeInput" class="concierge-input" placeholder="Ask about transit, photography spots, dress codes..." onkeydown="if(event.key==='Enter') askYatraConcierge()">
+        <button class="concierge-send-btn" id="conciergeSendBtn" onclick="askYatraConcierge()"><i class="fas fa-paper-plane"></i> Ask AI</button>
+      </div>
+      <div class="concierge-reply" id="conciergeReply" style="display:none"></div>
+    </div>
 
     <!-- Algorithm Trace -->
     <div class="dp-panel" style="margin-top:20px">
