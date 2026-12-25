@@ -11,6 +11,10 @@ import json
 import math
 import os
 import urllib.request
+try:
+    from backend.config import GEMINI_MODELS, MAX_TSP_STOPS
+except ImportError:
+    from config import GEMINI_MODELS, MAX_TSP_STOPS
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -199,7 +203,7 @@ def ask_gemini_concierge(itinerary_summary: Dict[str, Any], question: str) -> Di
     )
 
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    for model_name in ("gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"):
+    for model_name in GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={key}"
         req = urllib.request.Request(
             url,
