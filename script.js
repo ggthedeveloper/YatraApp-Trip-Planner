@@ -2784,7 +2784,7 @@ function renderResults(d) {
       </div>
       <div class="concierge-input-row">
         <input type="text" id="conciergeInput" class="concierge-input" placeholder="Ask about transit, photography spots, dress codes..." aria-label="Ask AI Travel Concierge" onkeydown="if(event.key==='Enter') askYatraConcierge()">
-        <button class="concierge-send-btn" id="conciergeSendBtn" onclick="askYatraConcierge()"><i class="fas fa-paper-plane"></i> Ask AI</button>
+        <button class="concierge-send-btn" id="conciergeSendBtn" onclick="askYatraConcierge()" aria-label="Send question to AI Concierge"><i class="fas fa-paper-plane"></i> Ask AI</button>
       </div>
       <div class="concierge-reply" id="conciergeReply" style="display:none"></div>
     </div>
