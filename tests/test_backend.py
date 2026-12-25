@@ -27,3 +27,7 @@ def test_concierge_handles_missing_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     res = ask_gemini_concierge({"city": "New Delhi", "days": 2}, "Best food?")
     assert "answer" in res
+
+def test_haversine_zero_for_same_point():
+    from backend.ml_engine import haversine_km
+    assert haversine_km(28.6139, 77.2090, 28.6139, 77.2090) == 0.0
