@@ -35,7 +35,7 @@ const CITIES = {
         dress: "Strict modest dress: shoulders, chest & knees covered",
         metro: "Akshardham Metro (Blue Line) Gate 1",
         desc: "Monumental Hindu temple complex with 234 carved pillars and 20,000 statues in pink sandstone. Features the Sahaj Anand water show.",
-        img: "https://images.unsplash.com/photo-1576487248805-cf45f6bcc67f?q=80&w=1200&auto=format&fit=crop"
+        img: "https://upload.wikimedia.org/wikipedia/commons/b/bd/Akshardham_Delhi.jpg"
       },
       {
         id: "dl4", name: "Humayun's Tomb", time: 2, cost: 350, score: 90, cat: "Heritage", lat: 28.5933, lng: 77.2507,
@@ -75,7 +75,7 @@ const CITIES = {
         dress: "Casual museum attire; photography permits at entrance",
         metro: "Udyog Bhawan Metro (Yellow Line) Gate 2",
         desc: "India's premier museum spanning 5,000 years of civilization: Harappan Dancing Girl, Buddhist relics, Tanjore paintings, and royal arms.",
-        img: "https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=1200&auto=format&fit=crop"
+        img: "https://images.unsplash.com/photo-1566127444979-b3d2b654e3d7?q=80&w=1200&auto=format&fit=crop"
       },
       {
         id: "dl9", name: "Lodi Gardens", time: 1, cost: 0, score: 78, cat: "Nature", lat: 28.5930, lng: 77.2197,
@@ -933,7 +933,7 @@ async function fetchCityWeather(cityKey) {
 /* ═══════════════════════════════════════════════════════
    MULTI-DAY PLANNING & TRAVEL PACE CONTROLS
 ═══════════════════════════════════════════════════════ */
-function setTripDays(days) {
+function setTripDays(days, silent = false) {
   days = Math.max(1, Math.min(14, parseInt(days) || 1));
   tripDays = days;
   const durInput = document.getElementById('durInput');
@@ -946,7 +946,7 @@ function setTripDays(days) {
   });
 
   updateTimeSliderDisplay(document.getElementById('tSlider').value);
-  toast(`Trip duration set to ${days} Day${days > 1 ? 's' : ''}`);
+  if (!silent) toast(`Trip duration set to ${days} Day${days > 1 ? 's' : ''}`);
 }
 
 function stepTripDays(delta) {
@@ -1441,9 +1441,9 @@ function getAuthenticTip(placeName, cityName) {
 /* ═══════════════════════════════════════════════════════
    MAP & REAL ROAD ROUTING (Leaflet + OSRM Driving Engine)
 ═══════════════════════════════════════════════════════ */
-const LIGHT_TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const DARK_TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const TILE_ATTR = '© <a href="https://carto.com/">CARTO</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const LIGHT_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const DARK_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const DAY_COLORS = ['#E8590A', '#1A7A4A', '#1E2A6E']; // Saffron, Emerald, Navy
 
@@ -1453,7 +1453,9 @@ function initOrGetMap() {
     const isDark = document.body.classList.contains('dark');
     isDarkMap = isDark;
     mapI = L.map('map', { zoomControl: true }).setView(city.coords, 12);
-    currentBasemapLayer = L.tileLayer(isDark ? DARK_TILE_URL : LIGHT_TILE_URL, {
+    const mapEl = document.getElementById('map');
+    if (mapEl) mapEl.classList.toggle('dark-map-tiles', isDark);
+    currentBasemapLayer = L.tileLayer(LIGHT_TILE_URL, {
       attribution: TILE_ATTR,
       maxZoom: 19
     }).addTo(mapI);
@@ -1465,10 +1467,12 @@ function setMapBasemap(dark) {
   isDarkMap = dark;
   const btn = document.getElementById('mapThemeBtn');
   if (btn) btn.innerHTML = dark ? '<i class="fas fa-sun"></i> Light Map' : '<i class="fas fa-moon"></i> Dark Map';
+  const mapEl = document.getElementById('map');
+  if (mapEl) mapEl.classList.toggle('dark-map-tiles', dark);
 
   if (mapI && currentBasemapLayer) {
     mapI.removeLayer(currentBasemapLayer);
-    currentBasemapLayer = L.tileLayer(dark ? DARK_TILE_URL : LIGHT_TILE_URL, {
+    currentBasemapLayer = L.tileLayer(LIGHT_TILE_URL, {
       attribution: TILE_ATTR,
       maxZoom: 19
     }).addTo(mapI);
@@ -1666,7 +1670,7 @@ function calculateTransit(a1, a2) {
   else if (dist > 8) mode = "Metro / Cab";
 
   return {
-    distKm: dist.toFixed(1),
+    distKm: Number(dist.toFixed(1)),
     minutes: mins,
     estCost: cost,
     mode,
@@ -1763,9 +1767,11 @@ function generateSingleDaySchedule(picked, city, dayIndex = 0) {
     const place = picked[i];
     const durationHours = Math.max(1, Math.round(place.time * (travelPace === 'relaxed' ? 1.25 : travelPace === 'packed' ? 0.85 : 1.0)));
 
-    // Mid-day authentic lunch window
+    // Mid-day authentic lunch window (neighborhood-aware near previous stop)
     if (!hadLunch && currentMinutes >= (13 * 60 - 30) && (currentMinutes + durationHours * 60) > (13 * 60 + 45)) {
       hadLunch = true;
+      const prevPlaces = scheduled.filter(x => !x.isLunch);
+      const nearArea = prevPlaces.length > 0 ? `Near ${prevPlaces[prevPlaces.length - 1].name} (${city.name})` : city.foodRec.area;
       const lStartH = Math.floor(currentMinutes / 60);
       const lStartM = currentMinutes % 60;
       currentMinutes += 60; // 1 hr lunch
@@ -1776,7 +1782,7 @@ function generateSingleDaySchedule(picked, city, dayIndex = 0) {
         isLunch: true,
         title: "Authentic Regional Lunch Break",
         dish: city.foodRec.dish,
-        area: city.foodRec.area,
+        area: nearArea,
         desc: city.foodRec.desc,
         start: `${lStartH.toString().padStart(2, '0')}:${lStartM.toString().padStart(2, '0')}`,
         end: `${lEndH.toString().padStart(2, '0')}:${lEndM.toString().padStart(2, '0')}`
@@ -1790,6 +1796,22 @@ function generateSingleDaySchedule(picked, city, dayIndex = 0) {
         const prevPlace = prevPlaces[prevPlaces.length - 1];
         transitInfo = calculateTransit(prevPlace, place);
         currentMinutes += transitInfo.minutes;
+      }
+    }
+
+    // Respect real monument opening hours (e.g. National Museum opens 10:00 AM)
+    if (place.hours) {
+      const openMatch = place.hours.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      if (openMatch) {
+        let oh = parseInt(openMatch[1], 10);
+        const om = parseInt(openMatch[2], 10);
+        const ap = openMatch[3].toUpperCase();
+        if (ap === 'PM' && oh !== 12) oh += 12;
+        if (ap === 'AM' && oh === 12) oh = 0;
+        const openMins = oh * 60 + om;
+        if (currentMinutes < openMins) {
+          currentMinutes = openMins;
+        }
       }
     }
 
@@ -2101,7 +2123,7 @@ function renderResults(d) {
     const dDate = getDayDate(dayIdx);
     let stepIdx = 0;
     const schedule = day.fullSchedule || day.itinerary;
-    const totalDistKm = schedule.reduce((sum, item) => sum + (item.transitBefore ? item.transitBefore.distKm : 0), 0);
+    const totalDistKm = schedule.reduce((sum, item) => sum + (item.transitBefore ? Number(item.transitBefore.distKm) || 0 : 0), 0);
     const dayStartTime = schedule.length ? (schedule[0].start || '09:00') : '09:00';
     const dayEndTime = schedule.length ? (schedule[schedule.length - 1].end || '17:00') : '17:00';
 
@@ -2192,7 +2214,7 @@ function renderResults(d) {
             <!-- Card Footer -->
             <div class="ic-footer" onclick="event.stopPropagation()">
               <div class="ic-cost-tag">
-                <i class="fas fa-ticket"></i> Entry: <strong>${item.cost === 0 ? 'Free Entry' : formatCurrency(item.cost)}</strong>
+                <i class="fas ${item.cat === 'Food' ? 'fa-utensils' : 'fa-ticket'}"></i> ${item.cat === 'Food' ? 'Est. Spend:' : 'Entry:'} <strong>${item.cost === 0 ? 'Free Entry' : formatCurrency(item.cost)}</strong>
               </div>
               <div class="ic-links">
                 <button class="ic-link-btn" onclick="showOnMap(${item.lat}, ${item.lng}, '${safeName}')">
@@ -2597,7 +2619,14 @@ window.addEventListener('DOMContentLoaded', () => {
   if (user) setUser(user);
   showHero();
   initTripDates();
-  setTripDays(tripDays);
+  setTripDays(tripDays, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.ov.on').forEach(el => el.classList.remove('on'));
+      if (typeof closeDetail === 'function') closeDetail();
+    }
+  });
 
   const savedTheme = localStorage.getItem('theme');
   if (savedTheme === 'dark') {
