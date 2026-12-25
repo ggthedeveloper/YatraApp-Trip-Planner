@@ -1,5 +1,6 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sf);outline-offset:2px}
 :root{
   --sf:#E8590A;--sf2:#FF7833;--gold:#D4A017;
   --ind:#1E2A6E;--ind2:#2D3DB5;
