@@ -2347,6 +2347,10 @@ body.dark .a11y-toggle-row{background:#181a20;border-color:#2a2e38;color:#e5e5e5
    RESPONSIVE DESIGN ACROSS ALL SCREEN SIZES
    ═══════════════════════════════════════════════════════ */
 html,body{max-width:100%;overflow-x:clip;scrollbar-width:none;-ms-overflow-style:none}
+body{display:flex;flex-direction:column;min-height:100dvh}
+#heroS{display:flex;flex-direction:column;flex:1}
+#appS{flex:1}
+footer{margin-top:auto}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 
 @media(min-width:960px){
@@ -2374,7 +2378,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   .nbtn{padding:6px 10px;font-size:12px}
   .curr-select{padding:5px 6px;font-size:11px}
 
-  .hero{padding:36px 18px 44px;min-height:auto}
+  .hero{padding:36px 18px 28px;min-height:calc(100dvh - 112px);flex:1;justify-content:center}
+  footer{padding:14px 10px!important}
   .hero-h{font-size:clamp(28px,7vw,42px)}
   .hero-stats{flex-wrap:wrap;gap:14px;justify-content:center}
   .hero-cities{flex-wrap:wrap;justify-content:center}
