@@ -160,6 +160,22 @@ class CrowdPredictor:
         }
 
 
+    def predict_batch(
+        self, stops: List[Dict[str, Any]], is_weekend: int = 0, month: int = 10
+    ) -> Dict[str, Dict[str, Any]]:
+        results: Dict[str, Dict[str, Any]] = {}
+        for stop in stops:
+            sid = str(stop.get("id") or stop.get("name") or len(results))
+            results[sid] = self.predict(
+                hour=int(stop.get("hour", 10)),
+                is_weekend=is_weekend,
+                month=month,
+                category=str(stop.get("cat", "Heritage")),
+                popularity_score=int(stop.get("score", 80)),
+            )
+        return results
+
+
 CROWD_MODEL = CrowdPredictor()
 
 
