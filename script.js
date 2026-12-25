@@ -1857,7 +1857,124 @@ function generateSingleDaySchedule(picked, city, dayIndex = 0) {
   };
 }
 
-/* ═══ AI/ML BACKEND INTEGRATION (2-OPT TSP, ML CROWD, GEMINI CONCIERGE) ═══ */
+/* ═══ AI/ML BACKEND INTEGRATION + UNIVERSAL CLIENT FALLBACKS ═══ */
+let lowMobilityMode = false;
+
+function toggleLowMobilityMode(checked) {
+  lowMobilityMode = !!checked;
+  toast(lowMobilityMode ? 'Accessible / Low-Mobility mode enabled' : 'Standard mobility mode enabled');
+}
+
+function applyTravelerPreset(preset, btnEl) {
+  document.querySelectorAll('#presetChips .preset-chip').forEach(b => b.classList.remove('on'));
+  if (btnEl) btnEl.classList.add('on');
+  const lbl = document.getElementById('presetVal');
+  const tSlider = document.getElementById('tSlider');
+  const bSlider = document.getElementById('bSlider');
+  const paceBtns = document.querySelectorAll('#paceCtrl .seg-btn');
+
+  if (preset === 'backpacker') {
+    if (lbl) lbl.textContent = 'Backpacker';
+    setTripDays(3, true);
+    if (tSlider) { tSlider.value = 10; updateTimeSliderDisplay(10); }
+    if (bSlider) { bSlider.value = 1800; updateBudgetSliderDisplay(1800); }
+    if (paceBtns[2]) setTravelPace('packed', paceBtns[2]);
+    toggleLowMobilityMode(false);
+    const chk = document.getElementById('lowMobilityChk');
+    if (chk) chk.checked = false;
+  } else if (preset === 'family') {
+    if (lbl) lbl.textContent = 'Family & Senior';
+    setTripDays(2, true);
+    if (tSlider) { tSlider.value = 6; updateTimeSliderDisplay(6); }
+    if (bSlider) { bSlider.value = 4000; updateBudgetSliderDisplay(4000); }
+    if (paceBtns[0]) setTravelPace('relaxed', paceBtns[0]);
+    toggleLowMobilityMode(true);
+    const chk = document.getElementById('lowMobilityChk');
+    if (chk) chk.checked = true;
+  } else {
+    if (lbl) lbl.textContent = 'Highlights';
+    setTripDays(2, true);
+    if (tSlider) { tSlider.value = 8; updateTimeSliderDisplay(8); }
+    if (bSlider) { bSlider.value = 2500; updateBudgetSliderDisplay(2500); }
+    if (paceBtns[1]) setTravelPace('balanced', paceBtns[1]);
+    toggleLowMobilityMode(false);
+    const chk = document.getElementById('lowMobilityChk');
+    if (chk) chk.checked = false;
+  }
+  toast(`Applied ${lbl ? lbl.textContent : preset} preset`);
+}
+
+async function checkAiEngineHealth() {
+  const pill = document.getElementById('aiEngineBadge');
+  if (!pill) return;
+  try {
+    const resp = await fetch('/api/health', { signal: AbortSignal.timeout(2000) });
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.status === 'ok') {
+        pill.className = 'engine-status-pill online';
+        pill.innerHTML = '<span class="es-dot"></span> AI/ML Live';
+        return;
+      }
+    }
+  } catch (e) {
+    // Static / offline mode fallback
+  }
+  pill.className = 'engine-status-pill offline';
+  pill.innerHTML = '<span class="es-dot"></span> Client Mode';
+}
+document.addEventListener('DOMContentLoaded', checkAiEngineHealth);
+
+function haversineKmLocal(a, b) {
+  const R = 6371.0;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad((b.lat || 0) - (a.lat || 0));
+  const dLng = toRad((b.lng || 0) - (a.lng || 0));
+  const la1 = toRad(a.lat || 0);
+  const la2 = toRad(b.lat || 0);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function localOptimize2Opt(stops) {
+  if (!stops || stops.length < 3) return { orderedStops: stops, distanceSavedKm: 0, savedPct: 0, engine: '2-opt-client' };
+  const routeDist = arr => arr.slice(0, -1).reduce((s, p, i) => s + haversineKmLocal(p, arr[i + 1]), 0);
+  const orig = routeDist(stops);
+  let best = [...stops];
+  let improved = true;
+  while (improved) {
+    improved = false;
+    for (let i = 1; i < best.length - 1; i++) {
+      for (let j = i + 1; j < best.length; j++) {
+        const cand = [...best.slice(0, i), ...best.slice(i, j + 1).reverse(), ...best.slice(j + 1)];
+        if (routeDist(cand) + 1e-6 < routeDist(best)) {
+          best = cand;
+          improved = true;
+        }
+      }
+    }
+  }
+  const opt = routeDist(best);
+  const saved = Math.max(0, Math.round((orig - opt) * 100) / 100);
+  const pct = orig > 0 ? Math.round((saved / orig) * 1000) / 10 : 0;
+  return { orderedStops: best, distanceSavedKm: saved, savedPct: pct, engine: '2-opt-client' };
+}
+
+function localPredictCrowd(stops, isWeekend) {
+  const preds = {};
+  stops.forEach(s => {
+    const hourMatch = (s.start || '10:00').match(/^(\d{1,2})/);
+    const hour = hourMatch ? parseInt(hourMatch[1], 10) : 10;
+    const peak = Math.exp(-0.5 * ((hour - 12.5) / 2.2) ** 2) + 0.7 * Math.exp(-0.5 * ((hour - 17.5) / 1.8) ** 2);
+    const base = (s.score || 80) * 0.45 + (isWeekend ? 16 : 0) + peak * 24;
+    const pct = Math.max(10, Math.min(95, Math.round(base)));
+    const level = pct < 40 ? 'Low' : pct < 72 ? 'Moderate' : 'High';
+    const queue = Math.max(2, Math.round(pct * 0.32));
+    preds[s.id] = { crowd_pct: pct, crowd_level: level, est_queue_mins: queue };
+  });
+  return preds;
+}
+
 async function optimizeStopsWithBackend(stops) {
   if (!stops || stops.length < 3) {
     return { orderedStops: stops, distanceSavedKm: 0, savedPct: 0, engine: 'local' };
@@ -1880,19 +1997,19 @@ async function optimizeStopsWithBackend(stops) {
       };
     }
   } catch (e) {
-    // Graceful fallback when running statically (e.g. GitHub Pages)
+    return localOptimize2Opt(stops);
   }
-  return { orderedStops: stops, distanceSavedKm: 0, savedPct: 0, engine: 'local' };
+  return localOptimize2Opt(stops);
 }
 
 async function enrichCrowdPredictions(schedule, dayDate) {
   const realStops = (schedule || []).filter(item => !item.isLunch && item.id);
   if (!realStops.length) return;
+  const dObj = dayDate ? new Date(dayDate) : new Date();
+  const dow = dObj.getDay();
+  const isWeekend = (dow === 0 || dow === 6) ? 1 : 0;
+  const month = dObj.getMonth() + 1;
   try {
-    const dObj = dayDate ? new Date(dayDate) : new Date();
-    const dow = dObj.getDay();
-    const isWeekend = (dow === 0 || dow === 6) ? 1 : 0;
-    const month = dObj.getMonth() + 1;
     const payload = {
       is_weekend: isWeekend,
       month,
@@ -1921,10 +2038,36 @@ async function enrichCrowdPredictions(schedule, dayDate) {
           stop.mlCrowd = data.predictions[stop.id];
         }
       });
+      return;
     }
   } catch (e) {
-    // Graceful fallback when running statically
+    // Fallback to client-side crowd heuristic
   }
+  const fallbackPreds = localPredictCrowd(realStops, isWeekend);
+  realStops.forEach(stop => {
+    if (fallbackPreds[stop.id]) stop.mlCrowd = fallbackPreds[stop.id];
+  });
+}
+
+function copyItineraryText() {
+  if (!lastResult || !lastResult.itinerary.length) return;
+  const lines = [
+    `${lastResult.city.name} Itinerary (${lastResult.multiDay ? lastResult.daysCount + ' Days' : '1 Day'})`,
+    `Score: ${lastResult.stats.score} | Est. Total: ${formatCurrency(lastResult.stats.grand_total_cost)}`,
+    ''
+  ];
+  const days = lastResult.multiDay ? lastResult.days : [lastResult];
+  days.forEach((day, idx) => {
+    lines.push(`--- Day ${idx + 1} ---`);
+    day.itinerary.forEach((s, i) => {
+      const crowd = s.mlCrowd ? ` [Crowd ${s.mlCrowd.crowd_pct}% · ~${s.mlCrowd.est_queue_mins}m queue]` : '';
+      lines.push(`${i + 1}. ${s.start}-${s.end} ${s.name} (${formatCurrency(s.cost)})${crowd}`);
+    });
+    lines.push('');
+  });
+  navigator.clipboard?.writeText(lines.join('\n')).then(() => {
+    toast('Itinerary copied to clipboard!');
+  }).catch(() => toast('Could not access clipboard'));
 }
 
 function escapeHtmlConcierge(str) {
@@ -1940,6 +2083,7 @@ function buildConciergeContext(result) {
     city: result.city?.name || '',
     state: result.city?.state || '',
     daysCount: result.multiDay ? result.daysCount : 1,
+    accessibility: lowMobilityMode ? 'wheelchair / low-mobility friendly' : 'standard',
     stats: result.stats || {},
     stops: (result.itinerary || []).map(s => ({
       name: s.name,
@@ -2449,10 +2593,12 @@ function renderResults(d) {
           <span class="res-view-pill" style="background:rgba(30,42,110,.08);color:var(--ind2)"><i class="far fa-clock"></i> Starts at ${formatTime12h(tripStartTime)}</span>
           ${d.tspSavedKm > 0
             ? `<span class="res-tsp-pill"><i class="fas fa-route"></i> 2-Opt TSP Saved ${d.tspSavedKm} km (${d.tspSavedPct}%)</span>`
-            : (d.tspEngine === '2-opt-tsp' ? `<span class="res-tsp-pill"><i class="fas fa-route"></i> 2-Opt TSP Optimal Route</span>` : '')}
+            : (d.tspEngine === '2-opt-tsp' || d.tspEngine === '2-opt-client' ? `<span class="res-tsp-pill"><i class="fas fa-route"></i> 2-Opt TSP Optimal Route</span>` : '')}
+          ${lowMobilityMode ? `<span class="res-a11y-pill"><i class="fas fa-wheelchair"></i> Accessible Mode</span>` : ''}
         </div>
       </div>
       <div class="res-actions">
+        <button class="res-act-btn" onclick="copyItineraryText()" title="Copy formatted itinerary"><i class="fas fa-copy"></i> Copy</button>
         <button class="res-act-btn" onclick="window.print()" title="Print or save as PDF"><i class="fas fa-print"></i> Print / PDF</button>
         <button class="res-act-btn" onclick="exportCalendar()" title="Add to Google Calendar / Outlook"><i class="fas fa-calendar-plus"></i> Add to Calendar</button>
         <button class="res-act-btn" onclick="shareItinerary()" title="Share trip via WhatsApp or link"><i class="fas fa-share-nodes"></i> Share</button>

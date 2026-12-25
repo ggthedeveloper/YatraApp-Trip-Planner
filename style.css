@@ -2244,5 +2244,103 @@ body.dark .ic-crowd-tag.crowd-low{color:#34d399}
 body.dark .ic-crowd-tag.crowd-moderate{color:#fbbf24}
 body.dark .ic-crowd-tag.crowd-high{color:#f87171}
 
+/* ── INDUSTRY-LEVEL ACCESSIBILITY, PRESETS & ENGINE STATUS ── */
+.engine-status-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:11px;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid var(--bdr);
+  background:var(--cream);
+  color:var(--muted);
+  white-space:nowrap;
+}
+.engine-status-pill .es-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#9ca3af;
+}
+.engine-status-pill.online{
+  background:rgba(16,185,129,.1);
+  border-color:rgba(16,185,129,.35);
+  color:#047857;
+}
+.engine-status-pill.online .es-dot{
+  background:#10b981;
+  box-shadow:0 0 0 3px rgba(16,185,129,.2);
+}
+.engine-status-pill.offline{
+  background:rgba(212,160,23,.12);
+  border-color:rgba(212,160,23,.35);
+  color:#9c6f05;
+}
+.engine-status-pill.offline .es-dot{background:#d4a017}
+
+.preset-chips-row{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:5px;
+  margin-bottom:10px;
+}
+.preset-chip{
+  padding:6px 4px;
+  font-size:10.5px;
+  font-weight:700;
+  border-radius:7px;
+  border:1px solid var(--bdr);
+  background:#fff;
+  color:var(--ink);
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  transition:.15s;
+}
+.preset-chip:hover{border-color:var(--sf);color:var(--sf)}
+.preset-chip.on{
+  background:var(--sf);
+  color:#fff;
+  border-color:var(--sf);
+}
+.a11y-toggle-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 10px;
+  margin-bottom:10px;
+  border-radius:8px;
+  border:1px solid var(--bdr);
+  background:rgba(26,115,232,.04);
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--ink);
+  cursor:pointer;
+}
+.a11y-toggle-row i{color:#1A73E8}
+.res-a11y-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:11px;
+  font-weight:700;
+  padding:4px 9px;
+  border-radius:6px;
+  background:rgba(26,115,232,.1);
+  color:#1A73E8;
+  border:1px solid rgba(26,115,232,.25);
+}
+
+body.dark .engine-status-pill{background:#1c1c20;border-color:#2a2a2e;color:#aaa}
+body.dark .engine-status-pill.online{color:#34d399}
+body.dark .preset-chip{background:#1e1e22;border-color:#2a2a2e;color:#ddd}
+body.dark .preset-chip.on{background:var(--sf);color:#fff;border-color:var(--sf)}
+body.dark .a11y-toggle-row{background:#181a20;border-color:#2a2e38;color:#e5e5e5}
+
+
 
 
