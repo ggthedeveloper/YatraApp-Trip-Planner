@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from config import DEFAULT_HOST, DEFAULT_PORT
 from ml_engine import CROWD_MODEL, ask_gemini_concierge, optimize_route_2opt
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -108,7 +109,7 @@ class YatraRequestHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    server = ThreadingHTTPServer(("127.0.0.1", 8502), YatraRequestHandler)
+    server = ThreadingHTTPServer((DEFAULT_HOST, DEFAULT_PORT), YatraRequestHandler)
     print("YatraApp AI/ML Backend running at http://127.0.0.1:8502/")
     try:
         server.serve_forever()
