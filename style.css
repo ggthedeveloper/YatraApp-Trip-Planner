@@ -2507,6 +2507,7 @@ body.dark .sbc-title{color:#f0f0f0}
 body.dark .booking-pill-row{border-top-color:#2a2a2e}
 body.dark .bp-btn{box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .preset-chip:active{transform:scale(.97)}
+.a11y-toggle-row:hover{border-color:#1A73E8}
 
 
 
