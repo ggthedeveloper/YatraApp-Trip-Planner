@@ -166,12 +166,12 @@ class CrowdPredictor:
         results: Dict[str, Dict[str, Any]] = {}
         for stop in stops:
             sid = str(stop.get("id") or stop.get("name") or len(results))
-            results[sid] = self.predict(
+            results[sid] = self.predict_stop(
+                cat=str(stop.get("cat", "Heritage")),
                 hour=int(stop.get("hour", 10)),
                 is_weekend=is_weekend,
                 month=month,
-                category=str(stop.get("cat", "Heritage")),
-                popularity_score=int(stop.get("score", 80)),
+                score=float(stop.get("score", 80)),
             )
         return results
 
