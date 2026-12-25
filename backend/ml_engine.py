@@ -33,6 +33,21 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
+def estimate_route_distance_km(stops: List[Dict[str, Any]]) -> float:
+    if len(stops) < 2:
+        return 0.0
+    total = 0.0
+    for i in range(len(stops) - 1):
+        a, b = stops[i], stops[i + 1]
+        total += haversine_km(
+            float(a.get("lat", 0.0)),
+            float(a.get("lng", 0.0)),
+            float(b.get("lat", 0.0)),
+            float(b.get("lng", 0.0)),
+        )
+    return round(total, 2)
+
+
 def optimize_route_2opt(stops: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Reorders attraction stops using 2-Opt TSP to minimize total transit distance.
