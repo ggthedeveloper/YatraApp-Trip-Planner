@@ -97,3 +97,9 @@ def test_local_concierge_fallback_high_crowd_advice():
         "Crowd advice?"
     )
     assert "Red Fort" in txt
+
+def test_backend_config_constants():
+    from backend.config import DEFAULT_HOST, DEFAULT_PORT, GEMINI_MODELS
+    assert DEFAULT_HOST == "127.0.0.1"
+    assert isinstance(DEFAULT_PORT, int)
+    assert len(GEMINI_MODELS) >= 1
