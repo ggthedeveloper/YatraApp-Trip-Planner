@@ -2780,6 +2780,7 @@ function renderResults(d) {
         <button class="concierge-chip" onclick="askYatraConcierge('Suggest the best local street food and hidden gems near my scheduled stops.')"><i class="fas fa-utensils"></i> Local Food &amp; Gems</button>
         <button class="concierge-chip" onclick="askYatraConcierge('How should I handle the predicted crowd levels and queue times on this itinerary?')"><i class="fas fa-users"></i> Crowd &amp; Timing</button>
         <button class="concierge-chip" onclick="askYatraConcierge('Give practical safety, dress-code, and packing tips for these specific stops.')"><i class="fas fa-shield-halved"></i> Safety &amp; Packing</button>
+        <button class="concierge-chip" onclick="askYatraConcierge('Suggest wheelchair-accessible routes, elevators/ramps, and low-walking alternatives for these stops.')"><i class="fas fa-wheelchair"></i> Accessibility</button>
       </div>
       <div class="concierge-input-row">
         <input type="text" id="conciergeInput" class="concierge-input" placeholder="Ask about transit, photography spots, dress codes..." onkeydown="if(event.key==='Enter') askYatraConcierge()">
