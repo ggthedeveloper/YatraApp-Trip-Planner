@@ -2680,6 +2680,7 @@ function renderResults(d) {
       </div>
       <div class="res-actions">
         <button class="res-act-btn" onclick="copyItineraryText()" title="Copy formatted itinerary"><i class="fas fa-copy"></i> Copy</button>
+        <button class="res-act-btn" onclick="exportItineraryJSON()" title="Download itinerary JSON"><i class="fas fa-file-code"></i> JSON</button>
         <button class="res-act-btn" onclick="window.print()" title="Print or save as PDF"><i class="fas fa-print"></i> Print / PDF</button>
         <button class="res-act-btn" onclick="exportCalendar()" title="Add to Google Calendar / Outlook"><i class="fas fa-calendar-plus"></i> Add to Calendar</button>
         <button class="res-act-btn" onclick="shareItinerary()" title="Share trip via WhatsApp or link"><i class="fas fa-share-nodes"></i> Share</button>
