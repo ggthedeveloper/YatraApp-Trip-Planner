@@ -53,10 +53,8 @@ def optimize_route_2opt(stops: List[Dict[str, Any]]) -> Dict[str, Any]:
     Reorders attraction stops using 2-Opt TSP to minimize total transit distance.
     Keeps the first stop as anchor if desired or optimizes the full open path.
     """
-    if len(stops) <= 2:
-        dist = 0.0
-        if len(stops) == 2:
-            dist = haversine_km(stops[0]["lat"], stops[0]["lng"], stops[1]["lat"], stops[1]["lng"])
+    if len(stops) <= 2 or len(stops) > MAX_TSP_STOPS:
+        dist = estimate_route_distance_km(stops)
         return {
             "ordered_stops": stops,
             "original_distance_km": round(dist, 2),
